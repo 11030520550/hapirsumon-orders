@@ -532,37 +532,24 @@
     placed: { tone: "placed", text: "שובצה בעמוד", step: 3 },
     published: { tone: "published", text: "פורסמה", step: 4 },
   };
-  const PAID = { paid: "שולם", partial: "שולם חלקית", unpaid: "טרם שולם" };
   const needsCare = (o) => o.state === "missing" || o.state === "review";
   const owes = (o) => o.paid !== "paid";
   function viewOrders() {
     const O = D.orders;
-    const care = O.filter(needsCare).length;
-    const open = O.filter(owes).reduce((x, o) => x + (o.total - o.paidSum), 0);
-    const sheetsUsed = [...new Set(O.map((o) => o.sheet))].sort((a, b) => b - a);
     return shell("orders", `<div class="orders">
       <section class="orders-main" aria-labelledby="orders-title">
         <header class="orders-head">
-          <div>
-            <h1 class="orders-title" id="orders-title">הזמנות</h1>
-            <p class="orders-lede"><span><b class="num">${O.length}</b> הזמנות</span><span><b class="num">${care}</b> מחכות לך</span><span>${money(open, "money-s")} עוד לא נגבו</span></p>
-          </div>
+          <h1 class="orders-title" id="orders-title">הזמנות</h1>
           <button type="button" class="btn btn-primary" id="order-new">${icon("plus", "icon-s")}<span class="btn-label">הזמנה חדשה</span></button>
         </header>
 
         <div class="orders-tools">
           <div class="segmented" role="group" aria-label="סינון הזמנות">
             <button type="button" data-ofilter="all" aria-pressed="true">הכול <span class="count">${O.length}</span></button>
-            <button type="button" data-ofilter="care" aria-pressed="false">מחכות לך <span class="count">${care}</span></button>
+            <button type="button" data-ofilter="care" aria-pressed="false">מחכות לטיפול <span class="count">${O.filter(needsCare).length}</span></button>
             <button type="button" data-ofilter="owes" aria-pressed="false">לא שולמו <span class="count">${O.filter(owes).length}</span></button>
-            <button type="button" data-ofilter="published" aria-pressed="false">פורסמו <span class="count">${O.filter((o) => o.state === "published").length}</span></button>
           </div>
-          <div class="orders-tools-end">
-            <label class="orders-sheet"><span class="visually-hidden">גיליון</span><select id="order-sheet"><option value="">כל הגיליונות</option>${sheetsUsed.map((n) => `<option value="${n}">גיליון ${n}</option>`).join("")}</select>${icon("chevron", "icon-s")}</label>
-            <label class="search">${icon("search")}<input type="search" id="order-search" placeholder="חיפוש לקוח או מספר" aria-label="חיפוש הזמנות"><kbd>/</kbd></label>
-            <span class="menu-anchor"><button class="btn-icon" type="button" data-menu aria-haspopup="true" aria-expanded="false" aria-label="פעולות על הרשימה">${icon("more")}</button>
-              <span class="menu" role="menu"><button role="menuitem" type="button" data-say="הרשימה המסוננת יוצאה לקובץ CSV">ייצוא לקובץ CSV</button><button role="menuitem" type="button" data-say="הרשימה נשלחה להדפסה">הדפסת הרשימה</button></span></span>
-          </div>
+          <label class="search">${icon("search")}<input type="search" id="order-search" placeholder="חיפוש: לקוח, הזמנה או גיליון" aria-label="חיפוש הזמנות"></label>
         </div>
 
         <div class="orders-list" id="orders-list"></div>
@@ -576,25 +563,24 @@
   }
   function orderRow(o, selected) {
     const st = ORDER_STATE[o.state];
-    return `<tr class="o-row${selected ? " is-selected" : ""}" data-order="${o.n}" tabindex="0" aria-selected="${selected}">
-      <td class="o-no"><span class="num">${o.n}</span><small class="num">${dm(o.date)}</small></td>
-      <td class="o-client"><b>${esc(o.client)}</b><small>${o.size} · ${o.topic}</small></td>
-      <td class="o-sheet"><span class="num">${o.sheet}</span><small>${dayName(o.sheetDate).replace("יום ", "")} <span class="num">${dm(o.sheetDate)}</span></small></td>
-      <td class="o-sum col-num">${money(o.total, "money-s")}<small class="o-paid" data-paid="${o.paid}">${PAID[o.paid]}</small></td>
+    return `<tr class="o-row${selected ? " is-selected" : ""}" data-order="${o.n}" tabindex="0" aria-selected="${selected}" title="פתיחת פרטי ההזמנה">
+      <td class="o-no num">${o.n}</td>
+      <td class="o-client" title="${esc(o.client)}">${esc(o.client)}</td>
+      <td class="o-sheet num">${o.sheet}</td>
+      <td class="o-sum col-num">${money(o.total, "money-s")}${o.paid !== "paid" ? `<span class="o-paid">${o.paid === "partial" ? "שולם חלקית" : "לא שולם"}</span>` : ""}</td>
       <td class="o-state"><span class="status" data-tone="${st.tone}">${st.text}</span></td>
+      <td class="o-go"><span>פרטים</span>${icon("arrow", "icon-s")}</td>
     </tr>`;
   }
   function orderPanel(o) {
     const st = ORDER_STATE[o.state];
     const steps = ["קובץ", "אישור", "שיבוץ", "פרסום"];
-    const vat = Math.round((o.total - o.before) * 100) / 100;
     return `<div class="op">
       <header class="op-head">
-        <p class="op-no">הזמנה <span class="num">${o.n}</span></p>
+        <p class="op-no">פרטי הזמנה <span class="num">${o.n}</span></p>
         <button type="button" class="btn-icon op-close" data-op-close aria-label="סגירת הפרטים">${icon("close")}</button>
       </header>
       <h2 class="op-client">${esc(o.client)}</h2>
-      <p class="op-topic">${o.size} · ${o.topic}</p>
 
       <section class="op-block" aria-label="מצב ההזמנה">
         <p class="op-state"><span class="status" data-tone="${st.tone}">${st.text}</span></p>
@@ -602,44 +588,36 @@
       </section>
 
       <dl class="op-facts op-block">
-        <div><dt>גיליון</dt><dd><span class="num">${o.sheet}</span> · ${dayName(o.sheetDate)} <span class="num">${shortDate(o.sheetDate)}</span></dd></div>
-        <div><dt>עמוד</dt><dd>${o.page ? `<span class="num">${o.page}</span>` : `<span class="muted">טרם שובץ</span>`}</dd></div>
-        <div><dt>התקבלה</dt><dd><span class="num">${shortDate(o.date)}</span> · ${o.taker}</dd></div>
+        <div><dt>גיליון</dt><dd><span class="num">${o.sheet}</span><span class="muted"> · ${dayName(o.sheetDate).replace("יום ", "")} <span class="num">${dm(o.sheetDate)}</span></span></dd></div>
+        <div><dt>מודעה</dt><dd>${o.size}</dd></div>
+        <div class="op-total"><dt>סכום <small>כולל מע״מ</small></dt><dd>${money(o.total)}</dd></div>
       </dl>
 
-      <section class="op-block op-money" aria-label="תשלום">
-        <dl>
-          <div><dt>לפני מע״מ</dt><dd>${money(o.before, "money-s")}</dd></div>
-          <div><dt>מע״מ <span class="num">18%</span></dt><dd>${money(vat, "money-s")}</dd></div>
-          <div class="op-total"><dt>סה״כ</dt><dd>${money(o.total)}</dd></div>
-        </dl>
-        <p class="op-paid" data-paid="${o.paid}">${o.paid === "paid" ? `${icon("check", "icon-s")}שולם במלואו` : o.paid === "partial" ? `שולמו ${money(o.paidSum, "money-s")} · נותרו ${money(o.total - o.paidSum, "money-s")}` : "טרם שולם"}</p>
-        ${o.paid !== "paid" ? `<button type="button" class="btn btn-small" data-op-pay>סימון כשולם</button>` : ""}
+      <section class="op-block op-pay" aria-label="תשלום" data-paid="${o.paid}">
+        ${o.paid === "paid" ? `<p class="op-paid">${icon("check", "icon-s")}שולם</p>` : `<p class="op-paid">${o.paid === "partial" ? `נותרו ${money(o.total - o.paidSum, "money-s")} לתשלום` : "עוד לא שולם"}</p><button type="button" class="btn btn-small" data-op-pay>סימון כשולם</button>`}
       </section>
 
       <footer class="op-foot">
         <button type="button" class="btn btn-primary" data-op-edit><span class="btn-label">עריכת ההזמנה</span></button>
-        <a class="link-quiet" href="#/sheets">לגיליון ${o.sheet} ${icon("arrow", "icon-s")}</a>
-        <span class="menu-anchor op-more"><button class="btn-icon" type="button" data-menu aria-haspopup="true" aria-expanded="false" aria-label="פעולות נוספות">${icon("more")}</button>
-          <span class="menu" role="menu"><button role="menuitem" type="button" data-say="ההזמנה שוכפלה לגיליון הבא">שכפול לגיליון הבא</button><button role="menuitem" type="button" data-say="אישור ההזמנה נשלח ללקוח">שליחת אישור ללקוח</button><hr><button role="menuitem" type="button" class="is-danger" data-op-cancel>ביטול ההזמנה</button></span></span>
+        <button type="button" class="op-cancel" data-op-cancel>ביטול ההזמנה</button>
       </footer>
     </div>`;
   }
   function bindOrders(root) {
     const O = D.orders;
-    let filter = "all", sheet = "", query = "", chosen = null;
+    let filter = "all", query = "", chosen = null;
     const list = $("#orders-list", root), side = $(".orders-side", root), panel = $("#order-panel", root);
-    const pass = (o) => (filter === "all" || (filter === "care" && needsCare(o)) || (filter === "owes" && owes(o)) || (filter === "published" && o.state === "published")) &&
-      (!sheet || String(o.sheet) === sheet) && (!query || o.client.includes(query) || String(o.n).includes(query));
+    const pass = (o) => (filter === "all" || (filter === "care" && needsCare(o)) || (filter === "owes" && owes(o))) &&
+      (!query || o.client.includes(query) || String(o.n).includes(query) || String(o.sheet) === query);
     const draw = () => {
       const rows = O.filter(pass);
       if (!rows.length) {
         list.innerHTML = `<div class="state"><div class="state-mark">${icon("search")}</div><h3>אין הזמנות כאלה</h3><p>${query ? `אף הזמנה לא תואמת ל״${esc(query)}״ בתצוגה הזו.` : "בתצוגה הזו אין כרגע הזמנות."}</p><button class="btn btn-small" type="button" id="orders-reset">הצגת כל ההזמנות</button></div>`;
         $("#orders-reset", list).addEventListener("click", reset); return;
       }
-      list.innerHTML = `<table class="table orders-table"><thead><tr><th>הזמנה</th><th>לקוח</th><th>גיליון</th><th class="col-num">סכום</th><th>מצב</th></tr></thead><tbody>${rows.map((o) => orderRow(o, o.n === chosen)).join("")}</tbody></table>`;
+      list.innerHTML = `<table class="table orders-table"><thead><tr><th>הזמנה</th><th>לקוח</th><th>גיליון</th><th class="col-num">סכום</th><th>מצב</th><th><span class="visually-hidden">פרטים</span></th></tr></thead><tbody>${rows.map((o) => orderRow(o, o.n === chosen)).join("")}</tbody></table>`;
     };
-    const reset = () => { filter = "all"; sheet = ""; query = ""; $("#order-search", root).value = ""; $("#order-sheet", root).value = ""; $$("[data-ofilter]", root).forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.ofilter === "all"))); draw(); };
+    const reset = () => { filter = "all"; query = ""; $("#order-search", root).value = ""; $$("[data-ofilter]", root).forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.ofilter === "all"))); draw(); };
     const choose = (n, focusPanel) => {
       chosen = n;
       $$(".o-row", list).forEach((r) => { const on = Number(r.dataset.order) === n; r.classList.toggle("is-selected", on); r.setAttribute("aria-selected", String(on)); });
@@ -669,14 +647,12 @@
         const o = O.find((x) => x.n === chosen); o.paid = "paid"; o.paidSum = o.total;
         panel.innerHTML = orderPanel(o); draw(); toast(`הזמנה ${o.n} סומנה כשולמה`, { undo: true });
       } else if (e.target.closest("[data-op-cancel]")) {
-        e.stopPropagation(); $$(".menu.is-open", panel).forEach((m) => m.classList.remove("is-open"));
         openDialog({ title: `ביטול הזמנה ${chosen}`, body: `<p>ההזמנה תוסר מגיליון ${O.find((x) => x.n === chosen).sheet}, והלקוח לא יחויב. אפשר לשחזר אותה מתוך הדוחות.</p>`, confirm: "ביטול ההזמנה", tone: "danger", onConfirm: () => toast("ההזמנה בוטלה (הדגמה: לא נשמר)", { icon: "info" }) });
       }
     });
     document.addEventListener("click", function scrim(e) { if (!panel.isConnected) { document.removeEventListener("click", scrim); return; } if (e.target === document.documentElement && chosen != null) close(); });
     root.addEventListener("keydown", (e) => { if (e.key === "Escape" && chosen != null && !document.querySelector(".scrim, .menu.is-open")) close(); });
     $$("[data-ofilter]", root).forEach((b) => b.addEventListener("click", () => { filter = b.dataset.ofilter; $$("[data-ofilter]", root).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); draw(); }));
-    $("#order-sheet", root).addEventListener("change", (e) => { sheet = e.target.value; draw(); });
     const search = $("#order-search", root);
     search.addEventListener("input", () => { query = search.value.trim(); draw(); });
     document.addEventListener("keydown", function slash(e) { if (!search.isConnected) { document.removeEventListener("keydown", slash); return; } if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); search.focus(); } });
