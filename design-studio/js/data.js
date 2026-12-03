@@ -64,8 +64,25 @@
   const isReady = (a) => a.state === "ready" || a.state === "placed";
   const allOpenAds = sheets.filter((s) => s.status !== "published").flatMap((s) => s.ads.map((a) => ({ ...a, sheet: s.number })));
 
+  // Orders: one per advertisement, so the orders screen, the sheets and the home tasks always agree.
+  // Amounts on the ads are before VAT (18%). Payment and the person who took the order are fictional.
+  const topics = ["מבצע סוף עונה", "פתיחת סניף", "הנחה לתושבי השכונה", "שעות פתיחה חדשות", "ברכה לחגים", "מוצר חדש בחנות"];
+  const takers = ["מיכל", "אורי", "נעמה"];
+  const orders = sheets.flatMap((s, si) => s.ads.map((a, ai) => {
+    const date = new Date(s.date.getTime() - (9 + ((a.n * 7) % 12)) * DAY);
+    const before = a.amount;
+    const total = Math.round(before * 1.18 * 100) / 100;
+    const k = a.n % 5;
+    const paid = s.status === "published" ? (k === 0 ? "partial" : "paid") : (k < 2 ? "paid" : k === 2 ? "partial" : "unpaid");
+    const paidSum = paid === "paid" ? total : paid === "partial" ? Math.round(total * 0.5 * 100) / 100 : 0;
+    return {
+      n: a.n, date, client: a.client, size: a.size, topic: topics[a.n % topics.length], sheet: s.number, sheetDate: s.date,
+      state: s.status === "published" ? "published" : a.state, page: a.page, before, total, paid, paidSum, taker: takers[(si + ai) % takers.length],
+    };
+  })).sort((x, y) => y.n - x.n);
+
   window.STUDIO_DATA = {
-    today, sheets, stateNames, isReady,
+    today, sheets, stateNames, isReady, orders,
     next: sheets[2],
     money: [
       { key: "receipts", label: "תקבולים החודש", value: 8080.42, note: "12 תקבולים מ־9 לקוחות" },

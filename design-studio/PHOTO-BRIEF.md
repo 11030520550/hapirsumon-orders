@@ -26,15 +26,15 @@
 
 > Wide editorial photograph of a reading corner, walnut table by a tall window, a neat stack of folded newspapers, a clear glass vase with dried flowers in honey tones (#D6B384), a smoky-blue linen throw over a chair, soft morning sunlight with long shadows, shallow depth of field, subject in the left third and calm light on the right, natural colour, cinematic, no people, no readable text, 16:7
 
-## 03. הזמנות — `assets/photos/orders.webp`
+## 03. הזמנות — `assets/photos/orders-tall.webp`
 
-- **מיקום:** רצועת כותרת צרה מעל הטבלה
-- **יחס וגודל:** 4:1 · 2400×600
-- **קומפוזיציה:** מבט מלמעלה בזווית: מחברת פתוחה, עט נובע, דף הזמנה, כוס מים על שולחן אגוז. הרבה אוויר בצד ימין.
+- **מיקום:** עמודה לגובה מלא בקצה המסך, מאחורי פאנל הפרטים (בטאבלט ובנייד: רצועה רחבה מעל הרשימה)
+- **יחס וגודל:** 2:3 · 2000×3000
+- **קומפוזיציה:** עמודה לגובה המסך: מנורת פליז דולקת למעלה, אגרטל קריסטל עם גיבסנית יבשה, ספל תה מעלה אדים, ספרים בכריכת עור על שולחן אגוז עגול. קיר מחופה בכחול־ירוק עמוק. אור שעת זהב מצד אחד. העיקר במרכז הרוחב, כי הצדדים נחתכים.
 
 **פרומפט:**
 
-> Top-down angled editorial still life on a walnut desk, an open notebook with a fountain pen, a sheet of paper, a glass of water, soft daylight, gentle shadows, natural colour, generous negative space on the right, no readable writing, no people, 4:1 banner
+> Cinematic warm still life, portrait 2:3, a glowing brass desk lamp near the top, a crystal vase of dried baby's breath, a steaming porcelain teacup, leather-bound books on a round walnut side table, a deep blue-green panelled wall, golden-hour light from one side, soft long shadows, shallow depth of field, romantic and quiet, natural colour, subjects centred in the middle 60% of the width, no people, no readable text, no logos
 
 ## 04. לקוחות — `assets/photos/clients.webp`
 
